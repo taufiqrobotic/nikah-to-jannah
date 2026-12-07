@@ -4,6 +4,7 @@ Only needed if you typed data into the app on your PC before going online.
 
 Usage (PowerShell), with the same URL you put in Streamlit secrets:
     $env:DATABASE_URL = "postgresql://..."
+    $env:DATABASE_PASSWORD = 'your-password'   # if the URL has no password in it
     .\\.venv\\Scripts\\python.exe copy_to_online.py
 """
 import os
@@ -20,7 +21,9 @@ if not url.startswith(("postgres://", "postgresql://")):
 if not LOCAL.exists():
     sys.exit(f"No local data found at {LOCAL}")
 
-url = "postgresql+psycopg://" + url.split("://", 1)[1]
+url = sa.make_url("postgresql+psycopg://" + url.split("://", 1)[1])
+if os.environ.get("DATABASE_PASSWORD"):
+    url = url.set(password=os.environ["DATABASE_PASSWORD"])
 src = sa.create_engine(f"sqlite:///{LOCAL.as_posix()}")
 dst = sa.create_engine(url, connect_args={"prepare_threshold": None})
 

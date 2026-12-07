@@ -22,13 +22,14 @@ You need 3 free accounts. Sign up with the **same Google account** for all three
 2. **New project**:
    - Name: `nikah-to-jannah`
    - Database password: click **Generate a password** and **copy it somewhere safe** (you need it in Step 3)
-   - Region: **East US (North Virginia)** — this is next to where Streamlit runs, so the app is fast
+   - Region: **Southeast Asia (Singapore)** (closest to Malaysia)
 3. Wait ~2 minutes for it to finish setting up.
 4. Click **Connect** (top of the page) → find **Session pooler** → copy the connection string.
    It looks like:
-   `postgresql://postgres.abcdefgh:[YOUR-PASSWORD]@aws-0-us-east-1.pooler.supabase.com:5432/postgres`
-5. In that string, replace `[YOUR-PASSWORD]` (including the brackets) with the password from step 2.
-   Keep this full string for Step 3. **Don't share it — it's the key to your data.**
+   `postgresql://postgres.abcdefgh:[YOUR-PASSWORD]@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres`
+5. Delete the `:[YOUR-PASSWORD]` part, so it becomes
+   `postgresql://postgres.abcdefgh@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres`.
+   The password goes in a separate secret (Step 3), so special characters need no escaping.
 
 You don't need to create any tables — the app creates them automatically the first time it runs.
 
@@ -37,7 +38,8 @@ You don't need to create any tables — the app creates them automatically the f
 1. Go to **github.com** → sign up / sign in.
 2. Top-right **+** → **New repository**:
    - Name: `nikah-to-jannah`
-   - Choose **Private**
+   - **Public** is simplest: Streamlit Cloud could not see a private repo during setup. The code
+     holds no passwords or wedding data (those live in Streamlit secrets and Supabase).
    - Tick **Add a README file**
    - **Create repository**
 3. On the new repository page: **Add file** → **Upload files**.
@@ -54,8 +56,7 @@ You don't need to create any tables — the app creates them automatically the f
 
 ## Step 3 — Launch the app (Streamlit Community Cloud)
 
-1. Go to **share.streamlit.io** → **Continue with GitHub** → allow access
-   (when asked, allow access to **private repositories** too).
+1. Go to **share.streamlit.io** → **Continue with GitHub** → allow access.
 2. **Create app** → **Deploy a public app from GitHub** (we make it private in Step 4):
    - Repository: `your-username/nikah-to-jannah`
    - Branch: `main`
@@ -63,13 +64,15 @@ You don't need to create any tables — the app creates them automatically the f
    - App URL: choose something like `nikahtojannah`
 3. Click **Advanced settings**:
    - Python version: **3.12**
-   - **Secrets** box — paste this one line, with your full string from Step 1:
-     ```toml
-     database_url = "postgresql://postgres.abcdefgh:YourRealPassword@aws-0-us-east-1.pooler.supabase.com:5432/postgres"
-     ```
-   - **Save**
+   - **Save** (leave Secrets empty for now)
 4. Click **Deploy**. The first start takes 2–3 minutes.
-5. When it opens, look at the bottom of the sidebar: it should say **☁️ Data disimpan dalam talian**.
+5. On share.streamlit.io, next to the app click **⋮** → **Settings** → **Secrets**, paste these two lines
+   (your string from Step 1, and your password inside single quotes), **Save changes**, then ⋮ → **Reboot**:
+   ```toml
+   database_url = "postgresql://postgres.abcdefgh@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres"
+   database_password = 'YourRealPassword'
+   ```
+6. When it opens, look at the bottom of the sidebar: it should say **☁️ Data disimpan dalam talian**.
    If it says 💻 instead, the secret wasn't saved — see "Problems" below.
 
 ## Step 4 — Make it private
@@ -101,15 +104,14 @@ It now opens like an app, in the phone layout.
 - **Two people editing at once:** changes save instantly, but if you and your partner edit the *same list*
   at the exact same moment, the last save wins. Normal use (ticking items, RSVPs) is fine.
 - **Backups:** on the Tetamu page, use **Muat turun senarai tetamu (CSV)** now and then.
-- **Updating the app later:** upload the changed file to GitHub (Add file → Upload files, same name)
-  and the app updates itself within a minute.
+- **Updating the app later:** push the change to GitHub and the app updates itself within a minute.
 
 ## Problems?
 
 | What you see | Fix |
 |---|---|
-| Sidebar says 💻 instead of ☁️ | share.streamlit.io → ⋮ → Settings → **Secrets**: check the line starts with `database_url = "` and ends with `"`. Save, then ⋮ → **Reboot app** |
-| "password authentication failed" | The password in the string is wrong. In Supabase: Project Settings → Database → **Reset database password**, then update the secret |
+| Sidebar says 💻 instead of ☁️ | share.streamlit.io → ⋮ → Settings → **Secrets**: check both lines (`database_url = "..."` and `database_password = '...'`). Save, then ⋮ → **Reboot**. A secret added after the app started needs a reboot |
+| "password authentication failed" | The `database_password` secret is wrong. In Supabase: Project Settings → Database → **Reset database password**, then update the secret |
 | "could not translate host name" / timeout | You used the "Direct connection" string. Use the **Session pooler** one (host ends in `pooler.supabase.com`) |
 | "Tenant or user not found" | The username must be `postgres.yourprojectid` (copied exactly from the Session pooler string) |
 | App error after a quiet week | Supabase paused — open supabase.com → your project → **Restore** |
@@ -119,7 +121,8 @@ It now opens like an app, in the phone layout.
 Copy it to the online database once (in PowerShell, inside the `Nikah To Jannah` folder):
 
 ```powershell
-$env:DATABASE_URL = "postgresql://...your full string..."
+$env:DATABASE_URL = "postgresql://...your string from Step 1..."
+$env:DATABASE_PASSWORD = 'YourRealPassword'
 .\.venv\Scripts\python.exe copy_to_online.py
 ```
 
