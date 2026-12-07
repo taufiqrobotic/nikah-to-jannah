@@ -37,28 +37,35 @@ DEFAULTS = {
 }
 
 
-def _db_url() -> str:
-    url = None
+def _secret(name: str) -> str | None:
     try:
-        url = st.secrets.get("database_url")
+        return st.secrets.get(name)
     except Exception:  # no secrets file (local use)
-        pass
-    url = url or os.environ.get("DATABASE_URL")
-    if url:
-        # Use the psycopg (v3) driver for "postgres://" / "postgresql://" URLs
-        for prefix in ("postgres://", "postgresql://"):
-            if url.startswith(prefix):
-                return "postgresql+psycopg://" + url[len(prefix):]
-        return url
-    DATA_DIR.mkdir(exist_ok=True)
-    return f"sqlite:///{DB_PATH.as_posix()}"
+        return None
+
+
+def _db_url() -> sa.URL:
+    url = _secret("database_url") or os.environ.get("DATABASE_URL")
+    if not url:
+        DATA_DIR.mkdir(exist_ok=True)
+        return sa.make_url(f"sqlite:///{DB_PATH.as_posix()}")
+    # Use the psycopg (v3) driver for "postgres://" / "postgresql://" URLs
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            url = "postgresql+psycopg://" + url[len(prefix):]
+    parsed = sa.make_url(url)
+    # A separate password secret may contain any characters (no URL-escaping needed)
+    password = _secret("database_password") or os.environ.get("DATABASE_PASSWORD")
+    if password:
+        parsed = parsed.set(password=password)
+    return parsed
 
 
 @st.cache_resource
 def engine() -> sa.Engine:
     url = _db_url()
     # Server-side prepared statements break behind Supabase's connection pooler
-    args = {"prepare_threshold": None} if url.startswith("postgresql+psycopg") else {}
+    args = {"prepare_threshold": None} if url.drivername == "postgresql+psycopg" else {}
     return sa.create_engine(url, pool_pre_ping=True, connect_args=args)
 
 
