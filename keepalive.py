@@ -10,7 +10,10 @@ import sys
 
 def ping_db() -> None:
     import psycopg
-    url = os.environ["DATABASE_URL"].replace("postgresql+psycopg://", "postgresql://")
+    url = os.environ.get("DATABASE_URL", "").strip().replace("postgresql+psycopg://", "postgresql://")
+    if not url.startswith(("postgres://", "postgresql://")):
+        sys.exit("DATABASE_URL secret is missing: add it in GitHub → Settings → Secrets and variables → "
+                 "Actions → Repository secrets")
     with psycopg.connect(url, password=os.environ.get("DATABASE_PASSWORD") or None,
                          prepare_threshold=None, connect_timeout=30) as conn:
         n = conn.execute("SELECT count(*) FROM settings").fetchone()[0]

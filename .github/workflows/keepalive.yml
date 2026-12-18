@@ -25,11 +25,13 @@ jobs:
           pip install --quiet "psycopg[binary]>=3.2"
           python keepalive.py db
       - name: Wake Streamlit app
+        if: ${{ !cancelled() }}
         run: |
           pip install --quiet playwright
           python -m playwright install --with-deps chromium > /dev/null
           python keepalive.py app
       - name: Keep this schedule enabled
+        if: ${{ !cancelled() }}
         # GitHub turns off scheduled workflows after 60 days without repository activity
         env:
           GH_TOKEN: ${{ github.token }}
