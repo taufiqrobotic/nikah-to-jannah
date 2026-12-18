@@ -30,6 +30,8 @@ DATE_COLS = {
     "checklist": ["Tarikh Sasaran"],
     "vendors": ["Tarikh Bayaran"],
     "documents": [],
+    "savings": ["Bulan"],
+    "receipts": ["Tarikh"],
 }
 
 DEFAULT_SETTINGS = {
@@ -53,6 +55,18 @@ DEFAULT_SETTINGS = {
     "hashtag": "#NikahToJannah",
     "telefon_1": "",
     "telefon_2": "",
+    # Links (Google Maps / Waze / reference pages)
+    "pautan_nikah": "",
+    "pautan_resepsi": "",
+    "pautan_bertandang": "",
+    "pautan_mas_kahwin": "",
+    "pautan_hantaran": "",
+    # Monthly savings plan (RM per month)
+    "simpanan_lelaki": 1167.0,
+    "simpanan_perempuan": 500.0,
+    "simpanan_mula": None,
+    # Address of the online app (for the QR code)
+    "app_url": "https://nikahtojannah.streamlit.app",
 }
 
 
@@ -61,7 +75,7 @@ def _df(rows: list[tuple], cols: list[str]) -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------- checklist
-CHECKLIST_COLS = ["Fasa", "Tugasan", "Pihak", "Tarikh Sasaran", "Siap", "Catatan"]
+CHECKLIST_COLS = ["Fasa", "Tugasan", "Pihak", "Tarikh Sasaran", "Siap", "Catatan", "Pautan"]
 
 _CHECKLIST = [
     # 12+ bulan
@@ -122,11 +136,11 @@ _CHECKLIST = [
 
 
 def default_checklist() -> pd.DataFrame:
-    return _df([(f, t, p, None, False, c) for f, t, p, c in _CHECKLIST], CHECKLIST_COLS)
+    return _df([(f, t, p, None, False, c, "") for f, t, p, c in _CHECKLIST], CHECKLIST_COLS)
 
 
 # ---------------------------------------------------------------- budget
-BUDGET_COLS = ["Kategori", "Perkara", "Pihak", "Anggaran (RM)", "Sebenar (RM)", "Dibayar (RM)", "Catatan"]
+BUDGET_COLS = ["Kategori", "Perkara", "Pihak", "Anggaran (RM)", "Sebenar (RM)", "Dibayar (RM)", "Catatan", "Pautan"]
 
 _BUDGET = [
     ("Nikah", "Yuran pendaftaran & jurunikah", "Lelaki", 100),
@@ -150,7 +164,7 @@ _BUDGET = [
 
 
 def default_budget() -> pd.DataFrame:
-    return _df([(k, p, s, float(a), 0.0, 0.0, "") for k, p, s, a in _BUDGET], BUDGET_COLS)
+    return _df([(k, p, s, float(a), 0.0, 0.0, "", "") for k, p, s, a in _BUDGET], BUDGET_COLS)
 
 
 # ---------------------------------------------------------------- guests
@@ -169,7 +183,7 @@ def default_guests() -> pd.DataFrame:
 
 # ---------------------------------------------------------------- vendors
 VENDOR_COLS = ["Kategori", "Nama Vendor", "Telefon", "Pakej", "Harga (RM)", "Deposit (RM)",
-               "Tarikh Bayaran", "Status", "Halal / Patuh Syariah", "Catatan"]
+               "Tarikh Bayaran", "Status", "Halal / Patuh Syariah", "Catatan", "Pautan"]
 
 _VENDOR_CATS = [
     "Dewan / Lokasi", "Katering", "Mak Andam", "Pelamin & Dekorasi", "Jurugambar",
@@ -179,11 +193,11 @@ _VENDOR_CATS = [
 
 
 def default_vendors() -> pd.DataFrame:
-    return _df([(c, "", "", "", 0.0, 0.0, None, "Mencari", False, "") for c in _VENDOR_CATS], VENDOR_COLS)
+    return _df([(c, "", "", "", 0.0, 0.0, None, "Mencari", False, "", "") for c in _VENDOR_CATS], VENDOR_COLS)
 
 
 # ---------------------------------------------------------------- hantaran
-HANTARAN_COLS = ["Bil", "Barang / Dulang", "Anggaran (RM)", "Sudah Dibeli", "Sudah Digubah", "Catatan"]
+HANTARAN_COLS = ["Bil", "Barang / Dulang", "Anggaran (RM)", "Sudah Dibeli", "Sudah Digubah", "Catatan", "Pautan"]
 
 _HANTARAN = {
     "lelaki": [
@@ -199,7 +213,7 @@ _HANTARAN = {
 
 
 def default_hantaran(side: str) -> pd.DataFrame:
-    return _df([(i + 1, b, 0.0, False, False, "") for i, b in enumerate(_HANTARAN[side])], HANTARAN_COLS)
+    return _df([(i + 1, b, 0.0, False, False, "", "") for i, b in enumerate(_HANTARAN[side])], HANTARAN_COLS)
 
 
 # ---------------------------------------------------------------- aturcara
@@ -235,7 +249,7 @@ def default_aturcara(kind: str) -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------- documents
-DOC_COLS = ["Dokumen", "Pihak", "Status", "Catatan"]
+DOC_COLS = ["Dokumen", "Pihak", "Status", "Catatan", "Pautan"]
 
 _DOCS = [
     ("Borang permohonan kebenaran berkahwin", "Bersama", ""),
@@ -252,7 +266,40 @@ _DOCS = [
 
 
 def default_documents() -> pd.DataFrame:
-    return _df([(d, p, "Belum", c) for d, p, c in _DOCS], DOC_COLS)
+    return _df([(d, p, "Belum", c, "") for d, p, c in _DOCS], DOC_COLS)
+
+
+# ---------------------------------------------------------------- savings
+SAVINGS_COLS = ["Bulan", "Pihak", "Jumlah (RM)", "Catatan"]
+
+
+def default_savings() -> pd.DataFrame:
+    return pd.DataFrame({"Bulan": pd.Series(dtype=object), "Pihak": pd.Series(dtype=object),
+                         "Jumlah (RM)": pd.Series(dtype=float), "Catatan": pd.Series(dtype=object)})
+
+
+# ---------------------------------------------------------------- receipts / invoices
+RECEIPT_SECTIONS = ["Bajet", "Vendor", "Hantaran", "Lain-lain"]
+RECEIPT_COLS = ["Tarikh", "Bahagian", "Perkara", "Jumlah (RM)", "Nama Fail", "Fail", "Catatan"]
+
+
+def default_receipts() -> pd.DataFrame:
+    return pd.DataFrame({"Tarikh": pd.Series(dtype=object), "Bahagian": pd.Series(dtype=object),
+                         "Perkara": pd.Series(dtype=object), "Jumlah (RM)": pd.Series(dtype=float),
+                         "Nama Fail": pd.Series(dtype=object), "Fail": pd.Series(dtype=object),
+                         "Catatan": pd.Series(dtype=object)})
+
+
+# ---------------------------------------------------------------- RSVP from guests (append-only)
+KEHADIRAN = ["Hadir", "Tidak Hadir", "Mungkin"]
+RSVP_FORM_COLS = ["ID", "Masa", "Nama", "Telefon", "Pax", "Kehadiran", "Ucapan", "Diproses"]
+
+
+def default_rsvp() -> pd.DataFrame:
+    return pd.DataFrame({"ID": pd.Series(dtype=object), "Masa": pd.Series(dtype=object),
+                         "Nama": pd.Series(dtype=object), "Telefon": pd.Series(dtype=object),
+                         "Pax": pd.Series(dtype="int64"), "Kehadiran": pd.Series(dtype=object),
+                         "Ucapan": pd.Series(dtype=object), "Diproses": pd.Series(dtype=bool)})
 
 
 # ---------------------------------------------------------------- texts

@@ -1,8 +1,9 @@
 # Put Nikah To Jannah online (free, ~20 minutes)
 
-When you're done you'll have a private link like `https://nikahtojannah.streamlit.app`
+When you're done you'll have a link like `https://nikahtojannah.streamlit.app`
 that works on your phone anywhere (mobile data or Wi-Fi), even when your PC is off.
-Only people you invite can open it.
+Guests who open it (or scan its QR code) see only the reception details and the RSVP form.
+You and your partner log in with a password to see the whole planner.
 
 You need 3 free accounts. Sign up with the **same Google account** for all three to keep it simple.
 
@@ -71,36 +72,50 @@ You don't need to create any tables — the app creates them automatically the f
    ```toml
    database_url = "postgresql://postgres.abcdefgh@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres"
    database_password = 'YourRealPassword'
+   admin_password = 'a-long-password-for-you-and-your-partner'
+   supabase_url = "https://abcdefgh.supabase.co"
+   supabase_key = 'sb_secret_...'
    ```
+   - `admin_password` opens the full planner (sidebar → 🔐 Owner login). Without it, nobody can open the planner online.
+   - `supabase_url` / `supabase_key` are for receipt uploads: Supabase → **Project Settings → API Keys** →
+     copy the Project URL and create/copy a **secret** key. Never share the secret key.
 6. When it opens, look at the bottom of the sidebar: it should say **☁️ Data disimpan dalam talian**.
    If it says 💻 instead, the secret wasn't saved — see "Problems" below.
 
-## Step 4 — Make it private
+## Step 4 — Who can open it
 
-1. On share.streamlit.io, next to your app click **⋮** → **Settings** → **Sharing**.
-2. **Who can view this app** → **Only specific people can view this app**.
-3. Add your own email and your partner's email → **Save**.
-
-Now anyone else who opens the link sees a sign-in page and can't get in.
-You and your partner sign in once with that email, and your phone stays signed in.
+On share.streamlit.io → **⋮** → **Settings** → **Sharing**:
+- **This app is public** — needed for guests to open the reception page / RSVP. The planner itself
+  stays locked behind `admin_password`.
+- **Only specific people** — if you don't want a guest page; only the emails you list can open the app.
 
 ## Step 5 — Add it to your phone's home screen
 
-Open the link on your phone and sign in, then:
+Open the link on your phone, log in (sidebar → 🔐 Owner login, keep **Remember this device** ticked), then:
 - **iPhone (Safari):** Share button → **Add to Home Screen**
 - **Android (Chrome):** ⋮ menu → **Add to Home screen**
 
-It now opens like an app, in the phone layout.
+It now opens like an app, already logged in. Don't share that home-screen link — it carries your login key.
+Share the plain link or the QR code (Invitation & QR page) with guests.
+
+## Step 6 — Keep it awake (GitHub Actions)
+
+The repo has `.github/workflows/keepalive.yml`, which every 8 hours pings the database (Supabase pauses
+free projects after ~1 week idle) and opens the app (Streamlit sleeps apps nobody visits).
+
+1. GitHub → your repo → **Settings → Secrets and variables → Actions → New repository secret**, add:
+   - `DATABASE_URL` — the same string as in Streamlit secrets
+   - `DATABASE_PASSWORD` — your database password
+2. **Actions** tab → **Keep awake** → **Run workflow** to test it. A green tick means it works.
 
 ---
 
 ## Good to know
 
-- **Sleeping:** if nobody opens the app for a while, Streamlit puts it to sleep. The next visit shows
-  "This app has gone to sleep" — tap **Yes, get this app back up** and wait ~30 seconds. Your data is safe.
-- **Supabase pause:** free Supabase projects pause after about **1 week with no activity**. If the app
-  shows a database error after a quiet week, log in to supabase.com and click **Restore project**.
-  Opening the app regularly prevents this.
+- **Sleeping:** the keep-awake job (Step 6) prevents this. If you still see "This app has gone to sleep",
+  tap **Yes, get this app back up** and wait ~30 seconds. Your data is safe.
+- **Supabase pause:** the keep-awake job prevents this too. If the app shows a database error anyway,
+  log in to supabase.com and click **Restore project**.
 - **Two people editing at once:** changes save instantly, but if you and your partner edit the *same list*
   at the exact same moment, the last save wins. Normal use (ticking items, RSVPs) is fine.
 - **Backups:** on the Tetamu page, use **Muat turun senarai tetamu (CSV)** now and then.

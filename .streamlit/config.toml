@@ -1,10 +1,46 @@
+# Light and dark themes: the app follows the phone's setting,
+# or switch in ⋮ → Settings → Theme.
 [theme]
-base = "light"
-primaryColor = "#0B6E4F"
-backgroundColor = "#FFFBF2"
-secondaryBackgroundColor = "#F3EBD8"
-textColor = "#1F2A24"
 font = "serif"
+baseRadius = "10px"
+
+[theme.light]
+primaryColor = "#8E3B4A"
+backgroundColor = "#FFF7F5"
+secondaryBackgroundColor = "#F8E6E2"
+textColor = "#3A2328"
+borderColor = "#F0D5D1"
+linkColor = "#8E3B4A"
+chartCategoricalColors = ["#E8B4B8", "#8E3B4A", "#C98B86", "#6E2F3A", "#D9A5A0", "#B5838D"]
+
+[theme.light.sidebar]
+backgroundColor = "#6E2F3A"
+secondaryBackgroundColor = "#843A47"
+textColor = "#FFF1F0"
+borderColor = "#9A4D5A"
+primaryColor = "#F4B6C0"
+linkColor = "#F9D3D8"
+codeBackgroundColor = "#843A47"
+codeTextColor = "#FFF1F0"
+
+[theme.dark]
+primaryColor = "#A84B5C"
+backgroundColor = "#1C1214"
+secondaryBackgroundColor = "#2A1B1F"
+textColor = "#F3E6E6"
+borderColor = "#4A2F36"
+linkColor = "#F0A8B5"
+chartCategoricalColors = ["#F4B6C0", "#D46A80", "#E0A39E", "#B35C6B", "#E8C4C0", "#C9939C"]
+
+[theme.dark.sidebar]
+backgroundColor = "#3A1E25"
+secondaryBackgroundColor = "#4A2630"
+textColor = "#FFF1F0"
+borderColor = "#5E3540"
+primaryColor = "#F4B6C0"
+linkColor = "#F9D3D8"
+codeBackgroundColor = "#4A2630"
+codeTextColor = "#FFF1F0"
 
 [browser]
 gatherUsageStats = false

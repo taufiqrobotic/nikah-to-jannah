@@ -1,7 +1,8 @@
 # 🕌 Nikah To Jannah — Perancang Perkahwinan Muslim Malaysia
 
 A Python (Streamlit) wedding planner for Malaysian Muslim weddings (Walimatulurus).
-All data is saved on your computer in `data/wedding.db` (SQLite).
+Saves to Supabase (Postgres) online, or to `data/wedding.db` (SQLite) on your PC.
+Bahasa Melayu / English, light / dark mode, phone and desktop layouts.
 
 ## Run
 
@@ -34,6 +35,12 @@ secret set, the app saves online; without one, it saves to `data/wedding.db` on 
 | 📄 Dokumen Nikah | Marriage registration documents & procedure |
 | 💌 Kad Jemputan | Auto-filled e-kad (HTML download) + WhatsApp invitation text |
 | 🤲 Lafaz & Doa | Ijab & qabul with your names filled in, practice mode, doa for the couple |
+| 🐷 Simpanan | Fixed monthly savings per person, one-tap monthly record, projection to the wedding date |
+| 🧾 Resit & Invois | Upload receipt / invoice photos or PDFs (Supabase Storage) |
+| 🕌 Majlis · ✉️ RSVP | **Guest view**: reception details, map, programme, and RSVP form. Replies land in Tetamu & RSVP |
+
+Guests see only Majlis and RSVP. The couple log in with `admin_password` (sidebar → 🔐) for everything else.
+QR code for the guest link is on the Kad Jemputan & QR page.
 
 > Procedures, fees and minimum mas kahwin differ by state. Always confirm with your
 > Pejabat Agama Islam Daerah. Follow the lafaz taught by your jurunikah on the day.

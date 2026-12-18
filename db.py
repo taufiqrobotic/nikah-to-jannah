@@ -34,6 +34,9 @@ DEFAULTS = {
     "aturcara_nikah": lambda: T.default_aturcara("nikah"),
     "aturcara_resepsi": lambda: T.default_aturcara("resepsi"),
     "documents": T.default_documents,
+    "savings": T.default_savings,
+    "receipts": T.default_receipts,
+    "rsvp": T.default_rsvp,
 }
 
 
@@ -122,10 +125,7 @@ def load(name: str) -> pd.DataFrame:
 
 
 def save(name: str, df: pd.DataFrame) -> None:
-    df = df.copy()
-    for col in T.DATE_COLS.get(name, []):
-        if col in df.columns:
-            df[col] = pd.to_datetime(df[col], errors="coerce").dt.strftime("%Y-%m-%d")
+    df = _iso_dates(name, df.copy())
     # Drop rows that are completely empty (e.g. a blank row added by mistake)
     df = df.dropna(how="all")
     # Ensure column types survive an empty table (Postgres needs them to create columns)
@@ -135,6 +135,34 @@ def save(name: str, df: pd.DataFrame) -> None:
             df[col] = df[col].astype(bool)
     with engine().begin() as c:  # one transaction: drop + recreate + insert
         df.to_sql(name, c, index=False, if_exists="replace")
+    _clear_cache()
+
+
+def _iso_dates(name: str, df: pd.DataFrame) -> pd.DataFrame:
+    for col in T.DATE_COLS.get(name, []):
+        if col in df.columns:
+            df[col] = pd.to_datetime(df[col], errors="coerce").dt.strftime("%Y-%m-%d")
+    return df
+
+
+def insert_row(name: str, values: dict) -> None:
+    """Append one row with a plain INSERT (safe when several people write at once)."""
+    df = pd.DataFrame([{c: values.get(c) for c in DEFAULTS[name]().columns}])
+    with engine().begin() as c:
+        _iso_dates(name, df).to_sql(name, c, index=False, if_exists="append")
+    _clear_cache()
+
+
+def set_by_id(name: str, row_id: str, col: str, value) -> None:
+    """Change one cell of a table that has an "ID" column, without rewriting the table."""
+    with engine().begin() as c:
+        c.execute(sa.text(f'UPDATE "{name}" SET "{col}" = :v WHERE "ID" = :id'), {"v": value, "id": row_id})
+    _clear_cache()
+
+
+def delete_by_id(name: str, row_id: str) -> None:
+    with engine().begin() as c:
+        c.execute(sa.text(f'DELETE FROM "{name}" WHERE "ID" = :id'), {"id": row_id})
     _clear_cache()
 
 
