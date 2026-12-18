@@ -1383,7 +1383,9 @@ def page_invitation(s: dict) -> None:
     card = build_invitation(s, ucapan, url if with_qr else None)
     st.download_button(L("⬇️ Muat turun e-kad (HTML)", "⬇️ Download e-card (HTML)"), card, "ekad_walimatulurus.html",
                        "text/html", type="primary", width="stretch")
-    st.iframe(card, height=620 if compact() else 800)  # all user values in `card` are html-escaped
+    preview = card.replace("html, body { margin:0; background:#3A0811; }", "html, body { margin:0; background:transparent; }", 1)
+    st.iframe(preview, height="content",  # all user values in `card` are html-escaped
+              alt=L("Pratonton e-kad jemputan perkahwinan", "Wedding invitation e-card preview"))
 
     st.subheader(L("Teks WhatsApp", "WhatsApp text"))
     wa = wa_invite_text(s, ucapan)
