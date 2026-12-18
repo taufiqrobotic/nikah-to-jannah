@@ -285,7 +285,8 @@ def qr_png(url: str) -> bytes:
 
 
 def qr_svg(url: str) -> str:
-    return segno.make(url, error="m").svg_inline(scale=4, border=2, dark="#6E2F3A")
+    # omitsize -> viewBox, so the code scales down whole instead of being cropped when drawn smaller
+    return segno.make(url, error="m").svg_inline(scale=4, border=3, dark="#6E2F3A", omitsize=True)
 
 
 def map_block(address: str | None, link: str | None, key: str) -> None:
@@ -1286,7 +1287,19 @@ def page_receipts(s: dict) -> None:
                 st.rerun()
 
 
-def build_invitation(s: dict, ucapan: str, warna: str, qr_url: str | None) -> str:
+@st.cache_data(show_spinner=False)
+def ekad_background() -> str:
+    """Tulip & lace background from the couple's own design, text removed (assets/ekad_tulip.webp)."""
+    import base64
+    path = os.path.join(os.path.dirname(os.path.abspath(globals().get("__file__", "app.py"))), "assets", "ekad_tulip.webp")
+    try:
+        with open(path, "rb") as f:
+            return "data:image/webp;base64," + base64.b64encode(f.read()).decode()
+    except OSError:
+        return ""
+
+
+def build_invitation(s: dict, ucapan: str, qr_url: str | None) -> str:
     def e(x):
         return html.escape(x or "")
     tr = to_date(s["tarikh_resepsi"])
@@ -1294,32 +1307,35 @@ def build_invitation(s: dict, ucapan: str, warna: str, qr_url: str | None) -> st
     tel = " / ".join(x for x in (s["telefon_1"], s["telefon_2"]) if x)
     nikah = (f"<p class='small'>{L('Akad nikah', 'Solemnisation')}: {tarikh_penuh(tn)}, {e(s['masa_nikah'])}"
              f"{' · ' + e(s['lokasi_nikah']) if s['lokasi_nikah'] else ''}</p>") if tn else ""
-    qr = (f"<div class='qr'>{qr_svg(qr_url)}<p class='small'>{L('Imbas untuk lokasi & RSVP', 'Scan for venue & RSVP')}</p></div>"
+    qr = (f"<div class='qr'>{qr_svg(qr_url)}<span>{L('Imbas untuk lokasi & RSVP', 'Scan for venue & RSVP')}</span></div>"
           if qr_url else "")
-    invite = (L("Dengan segala hormatnya kami", "We")
-              , L("mempersilakan Dato' / Datin / Tuan / Puan / Encik / Cik<br>seisi keluarga ke majlis perkahwinan puteri kami",
-                  "cordially invite you and your family<br>to the wedding reception of our daughter"))
+    invite = (L("Dengan segala hormatnya kami", "We"),
+              L("mempersilakan Dato' / Datin / Tuan / Puan / Encik / Cik<br>seisi keluarga ke majlis perkahwinan puteri kami",
+                "cordially invite you and your family<br>to the wedding reception of our daughter"))
+    bg = ekad_background()
     return f"""<!DOCTYPE html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Great+Vibes&family=Cormorant+Garamond:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Pinyon+Script&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,600;1,6..96,400&display=swap" rel="stylesheet">
 <style>
-body {{ margin:0; background:#F8E9E6; font-family:'Cormorant Garamond',Georgia,serif; }}
-.card {{ max-width:520px; margin:16px auto; background:#FFFDF7; padding:40px 30px; text-align:center;
-        border:2px solid {warna}; outline:8px double {warna}; outline-offset:-18px; color:#2b2b2b; }}
-.arab {{ font-family:'Amiri',serif; font-size:30px; color:{warna}; }}
-.title {{ letter-spacing:.35em; font-size:14px; color:#9C4A55; margin-top:10px; }}
-.names {{ font-family:'Great Vibes',cursive; font-size:46px; color:{warna}; line-height:1.15; margin:14px 0; }}
-.amp {{ font-size:30px; color:#C98B86; }}
-p {{ font-size:18px; line-height:1.55; margin:8px 0; }}
-.small {{ font-size:15px; color:#555; }}
-.date {{ font-size:22px; font-weight:700; color:{warna}; margin-top:18px; }}
-hr {{ border:none; border-top:1px solid #C98B86; width:40%; margin:18px auto; }}
-.doa {{ font-family:'Amiri',serif; font-size:20px; color:{warna}; }}
-.qr svg {{ width:130px; height:130px; }}
-@media (max-width: 480px) {{
-  .card {{ margin:8px; padding:30px 18px; outline-width:6px; outline-offset:-14px; }}
-  .arab {{ font-size:24px; }} .names {{ font-size:36px; }} p {{ font-size:16px; }}
-}}
+html, body {{ margin:0; background:#3A0811; }}
+/* The design's background stretches if the text needs more room (e.g. small phones), so nothing is ever cut off. */
+.card {{ width:min(100%, 620px); margin:0 auto; aspect-ratio:1000/1410; container-type:inline-size; box-sizing:border-box;
+        background:#4A0E17 url('{bg}') center / 100% 100% no-repeat; color:#FFFFFF; text-align:center;
+        font-family:'Bodoni Moda',Didot,Georgia,serif; padding:22cqw 23cqw 22cqw;
+        display:flex; flex-direction:column; justify-content:center; align-items:center; }}
+.arab {{ font-family:'Amiri',serif; font-weight:700; font-size:6.2cqw; line-height:1.5; }}
+.title {{ letter-spacing:.35em; font-size:max(8px, 2cqw); color:#EFE3C8; margin:1.2cqw 0 .6cqw; }}
+p {{ font-size:max(9.5px, 2.25cqw); line-height:1.45; margin:.8cqw 0; }}
+.small {{ font-size:max(8.5px, 1.95cqw); color:#F3EEDD; }}
+.names {{ font-family:'Pinyon Script',cursive; font-size:8.8cqw; line-height:1.05; margin:1.8cqw 0;
+         text-shadow:0 .3cqw .8cqw rgba(0,0,0,.18); }}
+.amp {{ font-family:'Bodoni Moda',serif; font-size:max(9px, 2.5cqw); letter-spacing:.12em; color:#EFE3C8; }}
+.date {{ font-size:max(10.5px, 2.8cqw); font-weight:600; margin-top:.6cqw; }}
+hr {{ border:none; border-top:1px solid #EFE3C8; opacity:.6; width:30%; margin:1.8cqw auto; }}
+.doa {{ font-family:'Amiri',serif; font-size:max(11px, 2.9cqw); line-height:1.6; }}
+.qr {{ background:#FFFFFF; border-radius:1.2cqw; padding:.6cqw .6cqw .5cqw; margin-top:1.2cqw; }}
+.qr svg {{ width:max(84px, 14cqw); height:max(84px, 14cqw); display:block; margin:auto; }}
+.qr span {{ display:block; font-size:max(7px, 1.4cqw); color:#4A0E17; margin-top:.3cqw; }}
 </style></head><body><div class="card">
 <div class="arab">{T.BASMALAH}</div>
 <div class="title">WALIMATULURUS</div>
@@ -1327,7 +1343,7 @@ hr {{ border:none; border-top:1px solid #C98B86; width:40%; margin:18px auto; }}
 <p class="small">{invite[0]}</p>
 <p><b>{e(s['bapa_perempuan']) or L('(Nama Bapa)', '(Father’s name)')}{' &amp; ' + e(s['ibu_perempuan']) if s['ibu_perempuan'] else ''}</b></p>
 <p class="small">{invite[1]}</p>
-<div class="names">{e(s['pengantin_perempuan']) or L('Pengantin Perempuan', 'Bride')}<br><span class="amp">&amp;</span><br>{e(s['pengantin_lelaki']) or L('Pengantin Lelaki', 'Groom')}</div>
+<div class="names">{e(s['pengantin_perempuan']) or L('Pengantin Perempuan', 'Bride')}<br><span class="amp">{L('DAN', 'AND')}</span><br>{e(s['pengantin_lelaki']) or L('Pengantin Lelaki', 'Groom')}</div>
 <hr>
 <div class="date">{tarikh_penuh(tr)}</div>
 <p>{e(s['masa_resepsi'])}</p>
@@ -1362,19 +1378,15 @@ def page_invitation(s: dict) -> None:
                      "Print it on cards, banners or the guest table. Change the address in Event Details."))
 
     st.subheader(L("💌 E-kad", "💌 E-card"))
-    a, b = st.columns(2)
-    ucapan = a.text_input(L("Ucapan pembuka", "Opening greeting"), "Assalamualaikum warahmatullahi wabarakatuh")
-    warna = b.selectbox(L("Tema warna", "Colour theme"),
-                        ["#8E3B4A — Merah Jambu Mawar / Rose", "#0B4F3A — Hijau Zamrud / Emerald", "#7A1E3A — Maroon", "#1F3A68 — Biru Diraja / Royal Blue",
-                         "#6B4E2E — Coklat Emas / Golden Brown", "#5E4B8B — Ungu Lavender / Lavender"])
+    ucapan = st.text_input(L("Ucapan pembuka", "Opening greeting"), "Assalamualaikum warahmatullahi wabarakatuh")
     with_qr = st.toggle(L("Sertakan kod QR dalam e-kad", "Include the QR code on the e-card"), value=True)
-    card = build_invitation(s, ucapan, warna.split(" ")[0], url if with_qr else None)
+    card = build_invitation(s, ucapan, url if with_qr else None)
     st.download_button(L("⬇️ Muat turun e-kad (HTML)", "⬇️ Download e-card (HTML)"), card, "ekad_walimatulurus.html",
                        "text/html", type="primary", width="stretch")
-    st.iframe(card, height=1300 if compact() else 1180)  # all user values in `card` are html-escaped
+    st.iframe(card, height=620 if compact() else 800)  # all user values in `card` are html-escaped
 
-    wa = wa_invite_text(s, ucapan)
     st.subheader(L("Teks WhatsApp", "WhatsApp text"))
+    wa = wa_invite_text(s, ucapan)
     st.markdown(f"<div class='ntj-links'><a class='wa' href='https://wa.me/?text={quote(wa)}' target='_blank'>"
                 f"💬 {L('Kongsi di WhatsApp', 'Share on WhatsApp')}</a></div>", unsafe_allow_html=True)
     st.code(wa, language=None, wrap_lines=True)
