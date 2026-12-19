@@ -336,6 +336,14 @@ _CLOUD_BAR_JS = r"""(function () {
 })();"""
 
 
+def inject_cloud_bar():
+    """Runs first thing in each run, so Cloud's bottom bar is restyled as early as possible (see _CLOUD_BAR_JS)."""
+    st.html("<script>(function () { if (!/[?&]embed=true(&|$)/.test(location.search)) return;"
+            " try { var w = window.parent; if (!w || w === window || w.__ntjBar) return;"
+            " var s = w.document.createElement('script'); s.textContent = " + json.dumps(_CLOUD_BAR_JS) + ";"
+            " w.document.head.appendChild(s); } catch (e) {} })();</script>", unsafe_allow_javascript=True)
+
+
 def theme_controls():
     """Sidebar theme controls. On the embed (guest) link Streamlit hides its ⋮ → Settings theme menu, so show a
     Light / Dark switch there and restyle Cloud's bottom bar; otherwise show a short note. The browser decides
@@ -366,10 +374,6 @@ def theme_controls():
         "  });"
         " }"
         " paint(); if (!window.__ntjPaint) window.__ntjPaint = setInterval(paint, 1000);"
-        " if (!emb) return;"
-        " try { var w = window.parent; if (!w || w === window || w.__ntjBar) return;"
-        "  var s = w.document.createElement('script'); s.textContent = " + json.dumps(_CLOUD_BAR_JS) + ";"
-        "  w.document.head.appendChild(s); } catch (e) {}"
         "})();</script>",
         unsafe_allow_javascript=True)
 
@@ -1584,6 +1588,7 @@ def _wrap(fn):
 if "compact" not in st.session_state:
     st.session_state["compact"] = is_phone()
 
+inject_cloud_bar()
 with st.sidebar:
     st.segmented_control("Bahasa / Language", ["bm", "en"], format_func={"bm": "Bahasa Melayu", "en": "English"}.get,
                          default="bm", required=True, key="lang", bind="query-params", width="stretch")
