@@ -287,8 +287,12 @@ def app_url(s: dict) -> str:
 
 def theme_url(mode: str) -> str:
     """This page's address with the embed theme forced to light or dark (embed mode hides ⋮ → Settings)."""
-    # Keeps Community Cloud's /~/+/ prefix, so only the app frame inside Cloud's wrapper reloads.
-    path = urlsplit(st.context.url or "/").path or "/"
+    parts = urlsplit(st.context.url or "/")
+    path = parts.path or "/"
+    # Community Cloud runs the app in a frame at /~/+/ inside its wrapper page. Reload only that frame,
+    # or the wrapper would load inside itself (two "Built with Streamlit" bars).
+    if (parts.hostname or "").endswith(".streamlit.app") and not path.startswith("/~/+"):
+        path = "/~/+" + path
     query = [(k, v) for k, v in st.query_params.items() if k not in ("embed", "embed_options")]
     query += [("embed", "true"), ("embed_options", f"{mode}_theme")]
     return path + "?" + "&".join(f"{quote(k)}={quote(v)}" for k, v in query)
