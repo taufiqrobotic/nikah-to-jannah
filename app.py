@@ -367,6 +367,7 @@ def theme_controls():
         "  document.querySelectorAll('.ntj-theme').forEach(function (t) {"
         "   t.querySelector('.ntj-switch').style.display = emb ? 'flex' : 'none';"
         "   t.querySelector('.ntj-note').style.display = emb ? 'none' : 'block';"
+        "   document.querySelectorAll('.st-key-ntj-login').forEach(function (e) { e.style.display = emb ? 'none' : ''; });"
         "   [['light', !dark], ['dark', dark]].forEach(function (m) {"
         "    var a = t.querySelector('.ntj-m-' + m[0]); if (!a) return;"
         "    a.style.background = m[1] ? 'rgba(255,255,255,.22)' : 'transparent';"
@@ -1643,7 +1644,10 @@ with st.sidebar:
         if _admin_password() and st.button(L("Log keluar", "Log out"), icon=":material/logout:", width="stretch"):
             logout()
             st.rerun()
-    else:
-        login_box()
+    elif not st.context.is_embedded:
+        # Owners log in from the plain link; the guest (embed) link has no login. is_embedded isn't always
+        # sent on the first run on Community Cloud, so theme_controls()' script also hides this container.
+        with st.container(key="ntj-login"):
+            login_box()
     theme_controls()
 pg.run()
