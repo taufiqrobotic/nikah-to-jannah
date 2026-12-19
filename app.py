@@ -1299,12 +1299,25 @@ def ekad_background() -> str:
         return ""
 
 
+_PATRONYMIC = re.compile(r"\s+(?=(?:bin|binti|bt|b\.|a/l|a/p)\s)", re.IGNORECASE)
+
+
+def split_name(name: str) -> tuple[str, str]:
+    """'Siti Nur Ain binti Zuraimi' -> ('Siti Nur Ain', 'binti Zuraimi'). No bin/binti -> (name, '')."""
+    parts = _PATRONYMIC.split((name or "").strip(), maxsplit=1)
+    return parts[0], (parts[1] if len(parts) > 1 else "")
+
+
 def build_invitation(s: dict, ucapan: str, qr_url: str | None) -> str:
     def e(x):
         return html.escape(x or "")
     tr = to_date(s["tarikh_resepsi"])
     tn = to_date(s["tarikh_nikah"])
     tel = " / ".join(x for x in (s["telefon_1"], s["telefon_2"]) if x)
+
+    def couple_name(full: str | None, fallback: str) -> str:
+        given, rest = split_name(full or fallback)
+        return f"<div class='given'>{e(given)}</div>" + (f"<div class='patr'>{e(rest)}</div>" if rest else "")
     nikah = (f"<p class='small'>{L('Akad nikah', 'Solemnisation')}: {tarikh_penuh(tn)}, {e(s['masa_nikah'])}"
              f"{' · ' + e(s['lokasi_nikah']) if s['lokasi_nikah'] else ''}</p>") if tn else ""
     qr = (f"<div class='qr'>{qr_svg(qr_url)}<span>{L('Imbas untuk lokasi & RSVP', 'Scan for venue & RSVP')}</span></div>"
@@ -1318,34 +1331,39 @@ def build_invitation(s: dict, ucapan: str, qr_url: str | None) -> str:
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Pinyon+Script&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,600;1,6..96,400&display=swap" rel="stylesheet">
 <style>
 html, body {{ margin:0; background:#3A0811; }}
-/* .card is the size container; .inner's spacing is measured from the card's width (cqw), never the window's.
-   The design's background stretches if the text needs more room (e.g. small phones), so nothing is ever cut off. */
+/* .card is the size container; everything inside is measured from the card's width (cqw), never the window's.
+   The card always keeps the design's proportions: a small script shrinks the text (--k) until it fits inside
+   the oval. Only if it still can't fit at 70% (very long text on a small phone) does the card grow taller. */
 .card {{ width:min(100%, 620px); margin:0 auto; container-type:inline-size;
         background:#4A0E17 url('{bg}') center / 100% 100% no-repeat; color:#FFFFFF; text-align:center;
         font-family:'Bodoni Moda',Didot,Georgia,serif; }}
-.inner {{ box-sizing:border-box; min-height:141cqw; padding:19cqw 21cqw 20cqw;
+.inner {{ --k:1; box-sizing:border-box; height:141cqw; padding:19cqw 21cqw 20cqw;
          display:flex; flex-direction:column; justify-content:center; align-items:center; }}
-.arab {{ font-family:'Amiri',serif; font-weight:700; font-size:5.6cqw; line-height:1.4; }}
-.title {{ letter-spacing:.35em; font-size:max(8px, 2cqw); color:#EFE3C8; margin:1.2cqw 0 .6cqw; }}
-p {{ font-size:max(9.5px, 2.15cqw); line-height:1.4; margin:.6cqw 0; }}
-.small {{ font-size:max(8.5px, 1.85cqw); color:#F3EEDD; }}
-.names {{ font-family:'Pinyon Script',cursive; font-size:6.6cqw; line-height:1.1; margin:1.2cqw 0;
-         text-shadow:0 .3cqw .8cqw rgba(0,0,0,.18); }}
-.amp {{ font-family:'Bodoni Moda',serif; font-size:max(9px, 2.5cqw); letter-spacing:.12em; color:#EFE3C8; }}
-.date {{ font-size:max(10.5px, 2.8cqw); font-weight:600; margin-top:.6cqw; }}
-hr {{ border:none; border-top:1px solid #EFE3C8; opacity:.6; width:30%; margin:1.3cqw auto; }}
-.doa {{ font-family:'Amiri',serif; font-size:max(11px, 2.7cqw); line-height:1.5; }}
-.qr {{ background:#FFFFFF; border-radius:1.2cqw; padding:.6cqw .6cqw .5cqw; margin-top:1.2cqw; }}
-.qr svg {{ width:max(84px, 13cqw); height:max(84px, 13cqw); display:block; margin:auto; }}
-.qr span {{ display:block; font-size:max(7px, 1.4cqw); color:#4A0E17; margin-top:.3cqw; }}
-</style></head><body><div class="card"><div class="inner">
+.inner.grow {{ height:auto; min-height:141cqw; }}
+.fit {{ display:flex; flex-direction:column; align-items:center; width:100%; }}
+.arab {{ font-family:'Amiri',serif; font-weight:700; font-size:calc(5.6cqw * var(--k)); line-height:1.4; }}
+.title {{ letter-spacing:.35em; font-size:max(8px, calc(2cqw * var(--k))); color:#EFE3C8; margin:calc(1.2cqw * var(--k)) 0 calc(.6cqw * var(--k)); }}
+p {{ font-size:max(9px, calc(2.15cqw * var(--k))); line-height:1.4; margin:calc(.6cqw * var(--k)) 0; text-wrap:balance; max-width:92%; }}
+.small {{ font-size:max(8px, calc(1.85cqw * var(--k))); color:#F3EEDD; }}
+.names {{ margin:calc(1.4cqw * var(--k)) 0; }}
+.given {{ font-family:'Pinyon Script',cursive; font-size:calc(7.4cqw * var(--k)); line-height:1.1; text-wrap:balance;
+         text-shadow:0 calc(.3cqw * var(--k)) calc(.8cqw * var(--k)) rgba(0,0,0,.18); }}
+.patr {{ font-size:max(8.5px, calc(2.2cqw * var(--k))); letter-spacing:.08em; color:#EFE3C8; margin-top:calc(.2cqw * var(--k)); }}
+.amp {{ font-family:'Bodoni Moda',serif; font-size:max(9px, calc(2.3cqw * var(--k))); letter-spacing:.2em; color:#EFE3C8; margin:calc(2cqw * var(--k)) 0 calc(1.4cqw * var(--k)); }}
+.date {{ font-size:max(10px, calc(2.8cqw * var(--k))); font-weight:600; margin-top:calc(.6cqw * var(--k)); }}
+hr {{ border:none; border-top:1px solid #EFE3C8; opacity:.6; width:30%; margin:calc(1.3cqw * var(--k)) auto; }}
+.doa {{ font-family:'Amiri',serif; font-size:max(10px, calc(2.7cqw * var(--k))); line-height:1.5; }}
+.qr {{ background:#F8F1E4; border-radius:calc(1.2cqw * var(--k)); padding:calc(.6cqw * var(--k)) calc(.6cqw * var(--k)) calc(.5cqw * var(--k)); margin-top:calc(1.2cqw * var(--k)); }}
+.qr svg {{ width:max(64px, 13cqw); height:max(64px, 13cqw); display:block; margin:auto; }}
+.qr span {{ display:block; font-size:max(7px, calc(1.4cqw * var(--k))); color:#4A0E17; margin-top:calc(.3cqw * var(--k)); }}
+</style></head><body><div class="card"><div class="inner"><div class="fit">
 <div class="arab">{T.BASMALAH}</div>
 <div class="title">WALIMATULURUS</div>
 <p>{e(ucapan)}</p>
 <p class="small">{invite[0]}</p>
 <p><b>{e(s['bapa_perempuan']) or L('(Nama Bapa)', '(Father’s name)')}{' &amp; ' + e(s['ibu_perempuan']) if s['ibu_perempuan'] else ''}</b></p>
 <p class="small">{invite[1]}</p>
-<div class="names">{e(s['pengantin_perempuan']) or L('Pengantin Perempuan', 'Bride')}<br><span class="amp">{L('DAN', 'AND')}</span><br>{e(s['pengantin_lelaki']) or L('Pengantin Lelaki', 'Groom')}</div>
+<div class="names">{couple_name(s['pengantin_perempuan'], L('Pengantin Perempuan', 'Bride'))}<div class="amp">{L('DAN', 'AND')}</div>{couple_name(s['pengantin_lelaki'], L('Pengantin Lelaki', 'Groom'))}</div>
 <hr>
 <div class="date">{tarikh_penuh(tr)}</div>
 <p>{e(s['masa_resepsi'])}</p>
@@ -1358,7 +1376,24 @@ hr {{ border:none; border-top:1px solid #EFE3C8; opacity:.6; width:30%; margin:1
 {qr}
 {f'<p class="small">RSVP: {e(tel)}</p>' if tel else ''}
 <p class="small">{e(s['hashtag'])}</p>
-</div></div></body></html>"""
+</div></div></div>
+<script>
+(function () {{
+  var inner = document.querySelector('.inner'), fit = document.querySelector('.fit');
+  function size() {{
+    inner.classList.remove('grow');
+    var k = 1; inner.style.setProperty('--k', k);
+    var cs = getComputedStyle(inner);
+    var room = function () {{ return inner.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom); }};
+    while (fit.offsetHeight > room() + 1 && k > 0.7) {{ k = Math.round((k - 0.02) * 100) / 100; inner.style.setProperty('--k', k); }}
+    if (fit.offsetHeight > room() + 1) inner.classList.add('grow');
+  }}
+  size();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(size);
+  window.addEventListener('resize', size);
+}})();
+</script>
+</body></html>"""
 
 
 def page_invitation(s: dict) -> None:
