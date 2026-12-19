@@ -108,16 +108,23 @@ def logout() -> None:
 
 # ------------------------------------------------------------------ styling
 def inject_css() -> None:
-    dark = st.context.theme.type == "dark"
-    # Rose & blush design
-    p = ({"card": "#2A1B1F", "border": "#4A2F36", "muted": "#C9B4B7", "value": "#F4B6C0",
-          "sub": "#E8A3AE", "head": "#F6C9D0", "link": "#F0A8B5", "linkbg": "#2A1B1F", "accent": "#C98B86",
-          "bn_bg": "#4A2630", "bn_text": "#FBE3E6", "bn_soft": "#F4B6C0", "bn_star": "%23F4B6C0"} if dark else
-         {"card": "#FFFFFF", "border": "#F0D5D1", "muted": "#6E5559", "value": "#8E3B4A",
-          "sub": "#9C4A55", "head": "#7A2F3D", "link": "#8E3B4A", "linkbg": "#FFFFFF", "accent": "#C98B86",
-          "bn_bg": "#F3D9D6", "bn_text": "#6E2F3A", "bn_soft": "#9C4A55", "bn_star": "%23C98B86"})
+    # Rose & blush design. Both palettes go to the browser; CSS light-dark() picks one from the colour scheme
+    # Streamlit sets on .stApp, so the colours follow a theme change at once (no reload needed).
+    LIGHT = {"card": "#FFFFFF", "border": "#F0D5D1", "muted": "#6E5559", "value": "#8E3B4A",
+             "sub": "#9C4A55", "head": "#7A2F3D", "link": "#8E3B4A", "linkbg": "#FFFFFF", "accent": "#C98B86",
+             "bn_bg": "#F3D9D6", "bn_text": "#6E2F3A", "bn_soft": "#9C4A55"}
+    DARK = {"card": "#2A1B1F", "border": "#4A2F36", "muted": "#C9B4B7", "value": "#F4B6C0",
+            "sub": "#E8A3AE", "head": "#F6C9D0", "link": "#F0A8B5", "linkbg": "#2A1B1F", "accent": "#C98B86",
+            "bn_bg": "#4A2630", "bn_text": "#FBE3E6", "bn_soft": "#F4B6C0"}
+    now = DARK if st.context.theme.type == "dark" else LIGHT   # for browsers without light-dark()
+    fallback = " ".join(f"--ntj-{k}:{v};" for k, v in now.items())
+    both = " ".join(f"--ntj-{k}:light-dark({LIGHT[k]}, {DARK[k]});" for k in LIGHT)
+    p = {k: f"var(--ntj-{k})" for k in LIGHT}
+    p["bn_star"] = "%23D99AA3"   # inside an SVG data URI (can't use a CSS variable); shown at 18% opacity
     st.html(f"""<style>
     @import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@500;700&display=swap');
+    .stApp {{ {fallback} }}
+    @supports (color: light-dark(#000, #fff)) {{ .stApp {{ {both} }} }}
     h1, h2, h3 {{ font-family: 'Cormorant Garamond', Georgia, serif !important; color: {p['head']}; }}
     .ntj-banner {{
         background: {p['bn_bg']};
@@ -276,6 +283,28 @@ def link_button(label: str, url, key: str | None = None) -> None:
 
 def app_url(s: dict) -> str:
     return safe_url(s.get("app_url")) or "https://nikahtojannah.streamlit.app"
+
+
+def theme_url(mode: str) -> str:
+    """This page's address with the embed theme forced to light or dark (embed mode hides ⋮ → Settings)."""
+    # Keeps Community Cloud's /~/+/ prefix, so only the app frame inside Cloud's wrapper reloads.
+    path = urlsplit(st.context.url or "/").path or "/"
+    query = [(k, v) for k, v in st.query_params.items() if k not in ("embed", "embed_options")]
+    query += [("embed", "true"), ("embed_options", f"{mode}_theme")]
+    return path + "?" + "&".join(f"{quote(k)}={quote(v)}" for k, v in query)
+
+
+def theme_switch():
+    """Light / dark links for guests on the embed link, where Streamlit's own theme menu is hidden."""
+    dark = st.context.theme.type == "dark"
+    def link(mode, label, on):
+        style = ("background:rgba(255,255,255,.22);font-weight:700;" if on else "opacity:.8;")
+        return (f'<a href="{html.escape(theme_url(mode))}" style="flex:1;text-align:center;'
+                f'padding:.35rem .5rem;border-radius:999px;color:inherit;text-decoration:none;{style}">{label}</a>')
+    st.html('<div style="display:flex;gap:.4rem;padding:.2rem;border:1px solid rgba(255,255,255,.35);'
+            'border-radius:999px;font-size:.9rem" role="group" aria-label="' + L("Mod paparan", "Display mode") + '">'
+            + link("light", L("☀️ Cerah", "☀️ Light"), not dark) + link("dark", L("🌙 Gelap", "🌙 Dark"), dark)
+            + "</div>")
 
 
 def guest_url(s: dict) -> str:
@@ -1544,5 +1573,8 @@ with st.sidebar:
             st.rerun()
     else:
         login_box()
-    st.caption(L("🌗 Mod gelap: ikut tetapan telefon, atau ⋮ → Settings.", "🌗 Dark mode: follows your phone, or ⋮ → Settings."))
+    if st.context.is_embedded:
+        theme_switch()
+    else:
+        st.caption(L("🌗 Mod gelap: ikut tetapan telefon, atau ⋮ → Settings.", "🌗 Dark mode: follows your phone, or ⋮ → Settings."))
 pg.run()
