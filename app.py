@@ -13,6 +13,7 @@ import hashlib
 import hmac
 import html
 import io
+import json
 import os
 import re
 import uuid
@@ -298,27 +299,47 @@ def theme_url(mode: str) -> str:
     return path + "?" + "&".join(f"{quote(k)}={quote(v)}" for k, v in query)
 
 
-# Fixed script, no user input. Hides only the "Fullscreen" link in Community Cloud's embed bar (it opens the
-# plain link, which shows Fork / GitHub / menu). The "Built with Streamlit" branding is left visible.
-# Unofficial: if Streamlit changes its page, this just stops matching and the button reappears.
-_HIDE_FULLSCREEN_JS = """<script>
-(function () {
-  var w;
-  try { w = window.parent; if (!w || w === window || w.__ntjFullscreen) return; w.document; } catch (e) { return; }
-  w.__ntjFullscreen = true;
-  function hide() {
-    w.document.querySelectorAll('a[href*="utm_medium=oembed"]').forEach(function (a) {
-      if (/fullscreen/i.test(a.textContent || "")) a.style.display = "none";
-    });
+# Fixed scripts, no user input. On Community Cloud's embed link: hide only the "Fullscreen" link in Cloud's
+# bottom bar (it opens the plain link, which shows Fork / GitHub / menu), and colour that bar to match the
+# app's light/dark theme. The "Built with Streamlit" branding stays visible. The code runs in Cloud's own
+# page (so it survives the app frame reloading) and checks the theme often enough to follow a switch.
+# Unofficial: if Streamlit changes its page, this stops matching and the bar returns to normal.
+_CLOUD_BAR_JS = r"""(function () {
+  if (window.__ntjBar) return; window.__ntjBar = true;
+  var css = document.createElement("style"); document.head.appendChild(css);
+  var last = null;
+  function theme() {
+    try {
+      var f = document.querySelector('iframe[src*="/~/+/"]');
+      var app = f && f.contentDocument && f.contentDocument.querySelector(".stApp");
+      return app ? getComputedStyle(app).colorScheme : null;
+    } catch (e) { return null; }
   }
-  hide();
-  new w.MutationObserver(hide).observe(w.document.body, { childList: true, subtree: true });
-})();
-</script>"""
+  function tick() {
+    document.querySelectorAll('a[href*="utm_medium=oembed"]').forEach(function (a) {
+      if (!/fullscreen/i.test(a.textContent || "")) return;
+      a.style.display = "none";
+      var bar = a;
+      while (bar && bar !== document.body && getComputedStyle(bar).backgroundColor === "rgba(0, 0, 0, 0)") bar = bar.parentElement;
+      if (bar && bar !== document.body) bar.classList.add("ntj-bar");
+    });
+    var t = theme();
+    if (t && t !== last) {
+      last = t;
+      var dark = t.indexOf("dark") >= 0;
+      css.textContent = ".ntj-bar{background:" + (dark ? "#2A1B1F" : "#F8E6E2") + " !important;" +
+        "border-top:1px solid " + (dark ? "#4A2F36" : "#F0D5D1") + " !important}" +
+        ".ntj-bar,.ntj-bar *{color:" + (dark ? "#F3E6E6" : "#3A2328") + " !important}";
+    }
+  }
+  tick(); setInterval(tick, 700);
+})();"""
 
 
-def hide_cloud_fullscreen():
-    st.html(_HIDE_FULLSCREEN_JS, unsafe_allow_javascript=True)
+def style_cloud_bar():
+    st.html("<script>(function () { var w; try { w = window.parent; if (!w || w === window || w.__ntjBar) return;"
+            " var s = w.document.createElement('script'); s.textContent = " + json.dumps(_CLOUD_BAR_JS) + ";"
+            " w.document.head.appendChild(s); } catch (e) {} })();</script>", unsafe_allow_javascript=True)
 
 
 def theme_switch():
@@ -1602,7 +1623,7 @@ with st.sidebar:
         login_box()
     if st.context.is_embedded:
         theme_switch()
-        hide_cloud_fullscreen()
+        style_cloud_bar()
     else:
         st.caption(L("🌗 Mod gelap: ikut tetapan telefon, atau ⋮ → Settings.", "🌗 Dark mode: follows your phone, or ⋮ → Settings."))
 pg.run()
