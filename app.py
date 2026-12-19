@@ -1318,25 +1318,27 @@ def build_invitation(s: dict, ucapan: str, qr_url: str | None) -> str:
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Pinyon+Script&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,600;1,6..96,400&display=swap" rel="stylesheet">
 <style>
 html, body {{ margin:0; background:#3A0811; }}
-/* The design's background stretches if the text needs more room (e.g. small phones), so nothing is ever cut off. */
-.card {{ width:min(100%, 620px); margin:0 auto; aspect-ratio:1000/1410; container-type:inline-size; box-sizing:border-box;
+/* .card is the size container; .inner's spacing is measured from the card's width (cqw), never the window's.
+   The design's background stretches if the text needs more room (e.g. small phones), so nothing is ever cut off. */
+.card {{ width:min(100%, 620px); margin:0 auto; container-type:inline-size;
         background:#4A0E17 url('{bg}') center / 100% 100% no-repeat; color:#FFFFFF; text-align:center;
-        font-family:'Bodoni Moda',Didot,Georgia,serif; padding:22cqw 23cqw 22cqw;
-        display:flex; flex-direction:column; justify-content:center; align-items:center; }}
-.arab {{ font-family:'Amiri',serif; font-weight:700; font-size:6.2cqw; line-height:1.5; }}
+        font-family:'Bodoni Moda',Didot,Georgia,serif; }}
+.inner {{ box-sizing:border-box; min-height:141cqw; padding:19cqw 21cqw 20cqw;
+         display:flex; flex-direction:column; justify-content:center; align-items:center; }}
+.arab {{ font-family:'Amiri',serif; font-weight:700; font-size:5.6cqw; line-height:1.4; }}
 .title {{ letter-spacing:.35em; font-size:max(8px, 2cqw); color:#EFE3C8; margin:1.2cqw 0 .6cqw; }}
-p {{ font-size:max(9.5px, 2.25cqw); line-height:1.45; margin:.8cqw 0; }}
-.small {{ font-size:max(8.5px, 1.95cqw); color:#F3EEDD; }}
-.names {{ font-family:'Pinyon Script',cursive; font-size:8.8cqw; line-height:1.05; margin:1.8cqw 0;
+p {{ font-size:max(9.5px, 2.15cqw); line-height:1.4; margin:.6cqw 0; }}
+.small {{ font-size:max(8.5px, 1.85cqw); color:#F3EEDD; }}
+.names {{ font-family:'Pinyon Script',cursive; font-size:6.6cqw; line-height:1.1; margin:1.2cqw 0;
          text-shadow:0 .3cqw .8cqw rgba(0,0,0,.18); }}
 .amp {{ font-family:'Bodoni Moda',serif; font-size:max(9px, 2.5cqw); letter-spacing:.12em; color:#EFE3C8; }}
 .date {{ font-size:max(10.5px, 2.8cqw); font-weight:600; margin-top:.6cqw; }}
-hr {{ border:none; border-top:1px solid #EFE3C8; opacity:.6; width:30%; margin:1.8cqw auto; }}
-.doa {{ font-family:'Amiri',serif; font-size:max(11px, 2.9cqw); line-height:1.6; }}
+hr {{ border:none; border-top:1px solid #EFE3C8; opacity:.6; width:30%; margin:1.3cqw auto; }}
+.doa {{ font-family:'Amiri',serif; font-size:max(11px, 2.7cqw); line-height:1.5; }}
 .qr {{ background:#FFFFFF; border-radius:1.2cqw; padding:.6cqw .6cqw .5cqw; margin-top:1.2cqw; }}
-.qr svg {{ width:max(84px, 14cqw); height:max(84px, 14cqw); display:block; margin:auto; }}
+.qr svg {{ width:max(84px, 13cqw); height:max(84px, 13cqw); display:block; margin:auto; }}
 .qr span {{ display:block; font-size:max(7px, 1.4cqw); color:#4A0E17; margin-top:.3cqw; }}
-</style></head><body><div class="card">
+</style></head><body><div class="card"><div class="inner">
 <div class="arab">{T.BASMALAH}</div>
 <div class="title">WALIMATULURUS</div>
 <p>{e(ucapan)}</p>
@@ -1356,7 +1358,7 @@ hr {{ border:none; border-top:1px solid #EFE3C8; opacity:.6; width:30%; margin:1
 {qr}
 {f'<p class="small">RSVP: {e(tel)}</p>' if tel else ''}
 <p class="small">{e(s['hashtag'])}</p>
-</div></body></html>"""
+</div></div></body></html>"""
 
 
 def page_invitation(s: dict) -> None:
