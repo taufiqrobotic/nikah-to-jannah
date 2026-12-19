@@ -17,7 +17,7 @@ import os
 import re
 import uuid
 from datetime import date, datetime
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit, urlunsplit
 
 import pandas as pd
 import segno
@@ -278,6 +278,17 @@ def app_url(s: dict) -> str:
     return safe_url(s.get("app_url")) or "https://nikahtojannah.streamlit.app"
 
 
+def guest_url(s: dict) -> str:
+    """Link handed to guests (QR, WhatsApp). On Streamlit Community Cloud, ?embed=true hides the
+    Cloud toolbar (Fork / Share / star / GitHub / ⋮ menu) so guests only see the invitation."""
+    url = app_url(s)
+    parts = urlsplit(url)
+    if (parts.hostname or "").endswith(".streamlit.app") and "embed=" not in parts.query:
+        query = (parts.query + "&" if parts.query else "") + "embed=true"
+        url = urlunsplit((parts.scheme, parts.netloc, parts.path or "/", query, parts.fragment))
+    return url
+
+
 def qr_png(url: str) -> bytes:
     buf = io.BytesIO()
     segno.make(url, error="m").save(buf, kind="png", scale=10, border=3, dark="#6E2F3A")
@@ -313,12 +324,12 @@ def wa_invite_text(s: dict, ucapan: str = "Assalamualaikum warahmatullahi wabara
         body = (f"With great pleasure we invite you and your family to the *Wedding Reception* of\n\n"
                 f"*{s['pengantin_perempuan'] or 'Bride'}*\n&\n*{s['pengantin_lelaki'] or 'Groom'}*\n\n"
                 f"📅 {tarikh_penuh(tr)}\n🕚 {s['masa_resepsi']}\n📍 {s['lokasi_resepsi'] or '-'}\n\n"
-                f"Your presence and prayers mean a lot to us.\nRSVP: {app_url(s)}\n📞 {tel}\n{s['hashtag']}")
+                f"Your presence and prayers mean a lot to us.\nRSVP: {guest_url(s)}\n📞 {tel}\n{s['hashtag']}")
     else:
         body = (f"Dengan segala hormatnya kami menjemput Tuan/Puan sekeluarga ke *Majlis Perkahwinan*\n\n"
                 f"*{s['pengantin_perempuan'] or 'Pengantin Perempuan'}*\n&\n*{s['pengantin_lelaki'] or 'Pengantin Lelaki'}*\n\n"
                 f"📅 {tarikh_penuh(tr)}\n🕚 {s['masa_resepsi']}\n📍 {s['lokasi_resepsi'] or '-'}\n\n"
-                f"Kehadiran dan doa restu Tuan/Puan amat kami hargai.\nRSVP: {app_url(s)}\n📞 {tel}\n{s['hashtag']}")
+                f"Kehadiran dan doa restu Tuan/Puan amat kami hargai.\nRSVP: {guest_url(s)}\n📞 {tel}\n{s['hashtag']}")
     return f"{T.BASMALAH}\n\n{ucapan}\n\n{body}"
 
 
@@ -1398,7 +1409,7 @@ hr {{ border:none; border-top:1px solid #EFE3C8; opacity:.6; width:30%; margin:c
 
 def page_invitation(s: dict) -> None:
     st.header(L("💌 Kad Jemputan & Kod QR", "💌 Invitation & QR code"))
-    url = app_url(s)
+    url = guest_url(s)
     st.caption(L("Diisi automatik dari Maklumat Majlis. Tetamu yang buka pautan / imbas QR hanya nampak maklumat resepsi & borang RSVP.",
                  "Filled in from Event Details. Guests who open the link / scan the QR only see the reception details & RSVP form."))
 
