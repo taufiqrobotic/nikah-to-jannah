@@ -92,6 +92,7 @@ def login_box() -> None:
             if hmac.compare_digest(entered.encode(), pw.encode()):
                 st.session_state["admin"] = True
                 st.session_state.pop("_fails", None)
+                st.session_state["_owner"] = True  # after logging out, stay on the owner view (login box)
                 if remember:
                     st.session_state["_remember"] = True
                     st.query_params["k"] = _token(pw)
@@ -105,6 +106,7 @@ def logout() -> None:
     st.session_state.pop("admin", None)
     st.session_state.pop("_remember", None)
     st.query_params.pop("k", None)
+    st.session_state["_owner"] = True  # stay on the owner view (login box), not the guest view
 
 
 # ------------------------------------------------------------------ styling
@@ -377,6 +379,33 @@ def theme_controls():
         " paint(); if (!window.__ntjPaint) window.__ntjPaint = setInterval(paint, 1000);"
         "})();</script>",
         unsafe_allow_javascript=True)
+
+
+def owner_view() -> bool:
+    """True on the owner link (?owner=1): it shows the login box instead of sending visitors to the guest view.
+    Page changes drop unbound query params, so the flag is kept in the session and put back in the address."""
+    if st.query_params.get("owner") == "1":
+        st.session_state["_owner"] = True
+    if st.session_state.get("_owner"):
+        if st.query_params.get("owner") != "1":
+            st.query_params["owner"] = "1"
+        return True
+    return False
+
+
+def bounce_to_guest_view() -> None:
+    """Visitors on the plain link (for example from Cloud's Fullscreen button) go to the guest (embed) link,
+    which has no Cloud toolbar or login. Owners use ?owner=1 or their remembered link instead. The browser
+    checks its own address: st.context.is_embedded isn't always sent on the first run on Community Cloud."""
+    st.html("<script>(function () { if (/[?&]embed=true(&|$)/.test(location.search)) return;"
+            " var q = new URLSearchParams(location.search);"
+            " ['k', 'embed', 'embed_options'].forEach(function (k) { q.delete(k); });"
+            " Array.from(q.keys()).forEach(function (k) { if (k.indexOf('utm_') === 0) q.delete(k); });"
+            " q.set('embed', 'true');"
+            " var path = location.pathname.replace(/^\\/~\\/\\+/, '') || '/';"
+            " var url = path + '?' + q.toString();"
+            " try { window.top.location.replace(url); } catch (e) { location.replace(url); } })();</script>",
+            unsafe_allow_javascript=True)
 
 
 def guest_url(s: dict) -> str:
@@ -1596,6 +1625,8 @@ with st.sidebar:
 
 inject_css()
 ADMIN = is_admin()
+if not ADMIN and not owner_view():
+    bounce_to_guest_view()
 
 GUEST_DEFS = [
     ("majlis-tetamu" if ADMIN else "majlis", L("Majlis", "Reception"), "🕌", page_guest_majlis),
