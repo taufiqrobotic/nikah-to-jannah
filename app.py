@@ -404,7 +404,12 @@ def bounce_to_guest_view() -> None:
             " q.set('embed', 'true');"
             " var path = location.pathname.replace(/^\\/~\\/\\+/, '') || '/';"
             " var url = path + '?' + q.toString();"
-            " try { window.top.location.replace(url); } catch (e) { location.replace(url); } })();</script>",
+            # Cloud's frame may not navigate the top page itself (sandbox), so the wrapper page runs the redirect
+            " var w = window.parent;"
+            " if (w && w !== window) { try { var s = w.document.createElement('script');"
+            "  s.textContent = 'location.replace(' + JSON.stringify(url) + ')'; w.document.head.appendChild(s); return; }"
+            "  catch (e) {} }"
+            " location.replace(url); })();</script>",
             unsafe_allow_javascript=True)
 
 
