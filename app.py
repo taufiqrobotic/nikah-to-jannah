@@ -298,6 +298,29 @@ def theme_url(mode: str) -> str:
     return path + "?" + "&".join(f"{quote(k)}={quote(v)}" for k, v in query)
 
 
+# Fixed script, no user input. Hides only the "Fullscreen" link in Community Cloud's embed bar (it opens the
+# plain link, which shows Fork / GitHub / menu). The "Built with Streamlit" branding is left visible.
+# Unofficial: if Streamlit changes its page, this just stops matching and the button reappears.
+_HIDE_FULLSCREEN_JS = """<script>
+(function () {
+  var w;
+  try { w = window.parent; if (!w || w === window || w.__ntjFullscreen) return; w.document; } catch (e) { return; }
+  w.__ntjFullscreen = true;
+  function hide() {
+    w.document.querySelectorAll('a[href*="utm_medium=oembed"]').forEach(function (a) {
+      if (/fullscreen/i.test(a.textContent || "")) a.style.display = "none";
+    });
+  }
+  hide();
+  new w.MutationObserver(hide).observe(w.document.body, { childList: true, subtree: true });
+})();
+</script>"""
+
+
+def hide_cloud_fullscreen():
+    st.html(_HIDE_FULLSCREEN_JS, unsafe_allow_javascript=True)
+
+
 def theme_switch():
     """Light / dark links for guests on the embed link, where Streamlit's own theme menu is hidden."""
     dark = st.context.theme.type == "dark"
@@ -1579,6 +1602,7 @@ with st.sidebar:
         login_box()
     if st.context.is_embedded:
         theme_switch()
+        hide_cloud_fullscreen()
     else:
         st.caption(L("🌗 Mod gelap: ikut tetapan telefon, atau ⋮ → Settings.", "🌗 Dark mode: follows your phone, or ⋮ → Settings."))
 pg.run()
