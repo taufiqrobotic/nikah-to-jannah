@@ -336,23 +336,42 @@ _CLOUD_BAR_JS = r"""(function () {
 })();"""
 
 
-def style_cloud_bar():
-    st.html("<script>(function () { var w; try { w = window.parent; if (!w || w === window || w.__ntjBar) return;"
-            " var s = w.document.createElement('script'); s.textContent = " + json.dumps(_CLOUD_BAR_JS) + ";"
-            " w.document.head.appendChild(s); } catch (e) {} })();</script>", unsafe_allow_javascript=True)
-
-
-def theme_switch():
-    """Light / dark links for guests on the embed link, where Streamlit's own theme menu is hidden."""
-    dark = st.context.theme.type == "dark"
-    def link(mode, label, on):
-        style = ("background:rgba(255,255,255,.22);font-weight:700;" if on else "opacity:.8;")
-        return (f'<a href="{html.escape(theme_url(mode))}" style="flex:1;text-align:center;'
-                f'padding:.35rem .5rem;border-radius:999px;color:inherit;text-decoration:none;{style}">{label}</a>')
-    st.html('<div style="display:flex;gap:.4rem;padding:.2rem;border:1px solid rgba(255,255,255,.35);'
-            'border-radius:999px;font-size:.9rem" role="group" aria-label="' + L("Mod paparan", "Display mode") + '">'
-            + link("light", L("☀️ Cerah", "☀️ Light"), not dark) + link("dark", L("🌙 Gelap", "🌙 Dark"), dark)
-            + "</div>")
+def theme_controls():
+    """Sidebar theme controls. On the embed (guest) link Streamlit hides its ⋮ → Settings theme menu, so show a
+    Light / Dark switch there and restyle Cloud's bottom bar; otherwise show a short note. The browser decides
+    which (from its own address): st.context.is_embedded isn't always sent on the first run on Community Cloud."""
+    def link(mode, label):
+        return (f'<a class="ntj-m-{mode}" href="{html.escape(theme_url(mode))}" style="flex:1;text-align:center;'
+                f'padding:.35rem .5rem;border-radius:999px;color:inherit;text-decoration:none">{label}</a>')
+    st.html(
+        '<div class="ntj-theme">'
+        '<div class="ntj-switch" role="group" aria-label="' + L("Mod paparan", "Display mode") + '" style="display:none;'
+        'gap:.4rem;padding:.2rem;border:1px solid rgba(255,255,255,.35);border-radius:999px;font-size:.9rem">'
+        + link("light", L("☀️ Cerah", "☀️ Light")) + link("dark", L("🌙 Gelap", "🌙 Dark")) + '</div>'
+        '<div class="ntj-note" style="font-size:.85rem;opacity:.75">'
+        + L("🌗 Mod gelap: ikut tetapan telefon, atau ⋮ → Settings.", "🌗 Dark mode: follows your phone, or ⋮ → Settings.")
+        + '</div></div>'
+        "<script>(function () {"
+        " var emb = /[?&]embed=true(&|$)/.test(location.search);"
+        " function paint() {"
+        "  var app = document.querySelector('.stApp');"
+        "  var dark = !!app && getComputedStyle(app).colorScheme.indexOf('dark') >= 0;"
+        "  document.querySelectorAll('.ntj-theme').forEach(function (t) {"
+        "   t.querySelector('.ntj-switch').style.display = emb ? 'flex' : 'none';"
+        "   t.querySelector('.ntj-note').style.display = emb ? 'none' : 'block';"
+        "   [['light', !dark], ['dark', dark]].forEach(function (m) {"
+        "    var a = t.querySelector('.ntj-m-' + m[0]); if (!a) return;"
+        "    a.style.background = m[1] ? 'rgba(255,255,255,.22)' : 'transparent';"
+        "    a.style.fontWeight = m[1] ? '700' : '400'; a.style.opacity = m[1] ? '1' : '.8'; });"
+        "  });"
+        " }"
+        " paint(); if (!window.__ntjPaint) window.__ntjPaint = setInterval(paint, 1000);"
+        " if (!emb) return;"
+        " try { var w = window.parent; if (!w || w === window || w.__ntjBar) return;"
+        "  var s = w.document.createElement('script'); s.textContent = " + json.dumps(_CLOUD_BAR_JS) + ";"
+        "  w.document.head.appendChild(s); } catch (e) {}"
+        "})();</script>",
+        unsafe_allow_javascript=True)
 
 
 def guest_url(s: dict) -> str:
@@ -1621,9 +1640,5 @@ with st.sidebar:
             st.rerun()
     else:
         login_box()
-    if st.context.is_embedded:
-        theme_switch()
-        style_cloud_bar()
-    else:
-        st.caption(L("🌗 Mod gelap: ikut tetapan telefon, atau ⋮ → Settings.", "🌗 Dark mode: follows your phone, or ⋮ → Settings."))
+    theme_controls()
 pg.run()
